@@ -15,6 +15,8 @@ final class PopupPanel {
         panel.level = .popUpMenu
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
+        // NOTE: 自分のアプリは前面にいないので、これがないとツールチップが出ない
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -125,8 +127,9 @@ private final class BorderView: NSView {
 }
 
 private final class MenuItemButton: NSView {
+    private static let size = NSSize(width: 32, height: 26)
+
     private let icon: NSImageView
-    private let label: NSTextField
     private let handler: () -> Void
     private var isHovered = false {
         didSet { needsDisplay = true }
@@ -134,25 +137,20 @@ private final class MenuItemButton: NSView {
 
     init(title: String, symbol: String, handler: @escaping () -> Void) {
         icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: title)!)
-        label = NSTextField(labelWithString: title)
         self.handler = handler
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = 5
+        toolTip = title
 
-        icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
-        label.font = .systemFont(ofSize: 13)
+        icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
         addSubview(icon)
-        addSubview(label)
         icon.translatesAutoresizingMaskIntoConstraints = false
-        label.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            widthAnchor.constraint(equalToConstant: Self.size.width),
+            heightAnchor.constraint(equalToConstant: Self.size.height),
+            icon.centerXAnchor.constraint(equalTo: centerXAnchor),
             icon.centerYAnchor.constraint(equalTo: centerYAnchor),
-            label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 4),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
         ])
 
         // NOTE: 自分のアプリは前面にいないので .activeAlways がないとカーソルの出入りを受け取れない
@@ -170,7 +168,6 @@ private final class MenuItemButton: NSView {
 
     override func updateLayer() {
         layer?.backgroundColor = isHovered ? NSColor.controlAccentColor.cgColor : nil
-        label.textColor = isHovered ? .white : .labelColor
         icon.contentTintColor = isHovered ? .white : .labelColor
     }
 
